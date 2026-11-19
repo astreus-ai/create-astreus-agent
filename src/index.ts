@@ -155,7 +155,8 @@ async function createProject(config: ProjectConfig) {
       start: config.typescript ? 'node dist/index.js' : 'node src/index.js',
     },
     dependencies: {
-      '@astreus-ai/astreus': 'latest',
+      // Pinned to the SDK line whose model registry matches the template model ids below
+      '@astreus-ai/astreus': '^0.6.0',
       dotenv: '^16.6.1',
     },
     devDependencies: config.typescript
@@ -254,7 +255,7 @@ function generateMainFile(config: ProjectConfig): string {
   // Model mapping with updated model names
   const modelMap: Record<string, string> = {
     openai: 'gpt-4o',
-    anthropic: 'claude-sonnet-4-20250514',
+    anthropic: 'claude-sonnet-5',
     google: 'gemini-2.0-flash',
     ollama: 'llama3',
     multiple: 'gpt-4o',
