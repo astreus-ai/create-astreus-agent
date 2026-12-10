@@ -11,13 +11,13 @@ CLI tool to scaffold new Astreus AI agent projects with best practices and sensi
 
 ```bash
 # Using npx (recommended)
-npx create-astreus-agent my-agent
+npx @astreus-ai/create-astreus-agent my-agent
 
 # Using npm
-npm create astreus-agent my-agent
+npm create @astreus-ai/astreus-agent my-agent
 
 # Using pnpm
-pnpm create astreus-agent my-agent
+pnpm create @astreus-ai/astreus-agent my-agent
 ```
 
 ## What's Included
@@ -27,10 +27,9 @@ The generated project includes:
 ```
 my-agent/
 ├── src/
-│   ├── index.ts      # Main entry point
-│   └── agent.ts      # Agent configuration
+│   └── index.ts      # Agent setup and entry point (index.js with --js)
 ├── package.json
-├── tsconfig.json
+├── tsconfig.json     # TypeScript only
 ├── .env.example
 ├── .gitignore
 └── README.md
@@ -38,28 +37,28 @@ my-agent/
 
 ## Options
 
+Run it without flags to answer each question interactively. Any flag you pass skips that question; `--yes` uses the defaults for the rest.
+
 ```bash
-# Create with specific template
-npx create-astreus-agent my-agent --template basic
+# Anthropic agent with memory and knowledge, no questions asked
+npx @astreus-ai/create-astreus-agent my-agent --provider anthropic --memory --knowledge --yes
 
-# Create with specific model
-npx create-astreus-agent my-agent --model gpt-4o
-
-# Create with memory enabled
-npx create-astreus-agent my-agent --memory
-
-# Create with knowledge base
-npx create-astreus-agent my-agent --knowledge
+# JavaScript project with sub-agents and MCP
+npx @astreus-ai/create-astreus-agent my-agent --js --subagents --mcp
 ```
 
-## Templates
-
-| Template | Description |
-|----------|-------------|
-| `basic` | Simple agent with minimal configuration |
-| `assistant` | Conversational assistant with memory |
-| `rag` | RAG-enabled agent with knowledge base |
-| `tools` | Agent with custom tool integrations |
+| Flag | Description |
+|------|-------------|
+| `--provider <name>` | `openai`, `anthropic`, `google`, `ollama` or `multiple` |
+| `--memory` | Persistent agent memory |
+| `--knowledge` | Knowledge base (RAG) |
+| `--graph` | Graph workflows |
+| `--subagents` | Sub-agents |
+| `--plugins` | A custom plugin |
+| `--mcp` | MCP integration |
+| `--js` | Generate JavaScript instead of TypeScript |
+| `-y`, `--yes` | Use defaults for anything not given (name `my-astreus-agent`, OpenAI, TypeScript, no features) |
+| `-h`, `--help` | Show help |
 
 ## Getting Started
 

@@ -2,8 +2,7 @@ import * as p from '@clack/prompts';
 import chalk from 'chalk';
 import fs from 'fs-extra';
 import path from 'path';
-
-const _VERSION = '0.5.38';
+import { parseArgs } from 'node:util';
 
 interface ProjectConfig {
   name: string;
@@ -12,7 +11,96 @@ interface ProjectConfig {
   typescript: boolean;
 }
 
+const NAME_PATTERN = /^[a-z0-9-_]+$/i;
+const PROVIDERS = ['openai', 'anthropic', 'google', 'ollama', 'multiple'] as const;
+const FEATURES = ['memory', 'knowledge', 'graph', 'subagents', 'plugins', 'mcp'] as const;
+
+const HELP = `Usage: create-astreus-agent [project-name] [options]
+
+Options:
+  --provider <name>   openai, anthropic, google, ollama or multiple
+  --memory            Include persistent memory
+  --knowledge         Include knowledge (RAG)
+  --graph             Include graph workflows
+  --subagents         Include sub-agents
+  --plugins           Include a custom plugin
+  --mcp               Include MCP integration
+  --js                Generate JavaScript instead of TypeScript
+  -y, --yes           Use defaults for everything not given as a flag
+  -h, --help          Show this help
+`;
+
+/** Flags given on the command line; anything left undefined is asked interactively. */
+interface CliInput {
+  name?: string;
+  provider?: string;
+  features?: string[];
+  typescript?: boolean;
+  yes: boolean;
+}
+
+function readArgs(argv: string[]): CliInput {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      provider: { type: 'string' },
+      memory: { type: 'boolean' },
+      knowledge: { type: 'boolean' },
+      graph: { type: 'boolean' },
+      subagents: { type: 'boolean' },
+      plugins: { type: 'boolean' },
+      mcp: { type: 'boolean' },
+      js: { type: 'boolean' },
+      yes: { type: 'boolean', short: 'y' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+
+  if (values.help) {
+    console.log(HELP);
+    process.exit(0);
+  }
+  if (positionals.length > 1) {
+    throw new Error(`Expected one project name, got: ${positionals.join(' ')}`);
+  }
+
+  const name = positionals[0];
+  if (name !== undefined && !NAME_PATTERN.test(name)) {
+    throw new Error('Project name can only contain letters, numbers, dashes and underscores');
+  }
+
+  const provider = values.provider;
+  if (provider !== undefined && !(PROVIDERS as readonly string[]).includes(provider)) {
+    throw new Error(`Unknown provider "${provider}". Use one of: ${PROVIDERS.join(', ')}`);
+  }
+
+  const picked = FEATURES.filter((f) => values[f] === true);
+
+  return {
+    name,
+    provider,
+    features: picked.length > 0 ? picked : undefined,
+    typescript: values.js ? false : undefined,
+    yes: values.yes === true,
+  };
+}
+
+function cancelled(): never {
+  p.cancel('Operation cancelled');
+  process.exit(0);
+}
+
 async function main() {
+  let input: CliInput;
+  try {
+    input = readArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(chalk.red(error instanceof Error ? error.message : String(error)));
+    console.log(HELP);
+    process.exit(1);
+  }
+
   console.clear();
   console.log(
     chalk.cyan(`
@@ -24,96 +112,112 @@ async function main() {
 
   p.intro(chalk.bgCyan(chalk.black(' create-astreus-agent ')));
 
-  const projectName = await p.text({
-    message: 'What is your project name?',
-    placeholder: 'my-astreus-agent',
-    defaultValue: 'my-astreus-agent',
-    validate: (value) => {
-      if (!value) return 'Project name is required';
-      if (!/^[a-z0-9-_]+$/i.test(value))
-        return 'Project name can only contain letters, numbers, dashes and underscores';
-      return undefined;
-    },
-  });
-
-  if (p.isCancel(projectName)) {
-    p.cancel('Operation cancelled');
-    process.exit(0);
+  let projectName = input.name;
+  if (projectName === undefined) {
+    if (input.yes) {
+      projectName = 'my-astreus-agent';
+    } else {
+      const answer = await p.text({
+        message: 'What is your project name?',
+        placeholder: 'my-astreus-agent',
+        defaultValue: 'my-astreus-agent',
+        validate: (value) => {
+          if (!value) return 'Project name is required';
+          if (!NAME_PATTERN.test(value))
+            return 'Project name can only contain letters, numbers, dashes and underscores';
+          return undefined;
+        },
+      });
+      if (p.isCancel(answer)) cancelled();
+      projectName = answer;
+    }
   }
 
-  const features = await p.multiselect({
-    message: 'Which features do you want to include?',
-    options: [
-      {
-        value: 'memory',
-        label: 'Memory',
-        hint: 'Persistent agent memory with vector search',
-      },
-      {
-        value: 'knowledge',
-        label: 'Knowledge (RAG)',
-        hint: 'Document ingestion and retrieval',
-      },
-      {
-        value: 'graph',
-        label: 'Graph Workflows',
-        hint: 'DAG-based task orchestration',
-      },
-      {
-        value: 'subagents',
-        label: 'Sub-Agents',
-        hint: 'Multi-agent coordination',
-      },
-      {
-        value: 'plugins',
-        label: 'Custom Plugins',
-        hint: 'Extensible tool system',
-      },
-      {
-        value: 'mcp',
-        label: 'MCP Integration',
-        hint: 'Model Context Protocol support',
-      },
-    ],
-    required: false,
-  });
-
-  if (p.isCancel(features)) {
-    p.cancel('Operation cancelled');
-    process.exit(0);
+  let features = input.features;
+  if (features === undefined) {
+    if (input.yes) {
+      features = [];
+    } else {
+      const answer = await p.multiselect({
+        message: 'Which features do you want to include?',
+        options: [
+          {
+            value: 'memory',
+            label: 'Memory',
+            hint: 'Persistent agent memory with vector search',
+          },
+          {
+            value: 'knowledge',
+            label: 'Knowledge (RAG)',
+            hint: 'Document ingestion and retrieval',
+          },
+          {
+            value: 'graph',
+            label: 'Graph Workflows',
+            hint: 'DAG-based task orchestration',
+          },
+          {
+            value: 'subagents',
+            label: 'Sub-Agents',
+            hint: 'Multi-agent coordination',
+          },
+          {
+            value: 'plugins',
+            label: 'Custom Plugins',
+            hint: 'Extensible tool system',
+          },
+          {
+            value: 'mcp',
+            label: 'MCP Integration',
+            hint: 'Model Context Protocol support',
+          },
+        ],
+        required: false,
+      });
+      if (p.isCancel(answer)) cancelled();
+      features = answer;
+    }
   }
 
-  const provider = await p.select({
-    message: 'Which LLM provider do you want to use?',
-    options: [
-      { value: 'openai', label: 'OpenAI', hint: 'GPT-4, GPT-3.5' },
-      { value: 'anthropic', label: 'Anthropic', hint: 'Claude' },
-      { value: 'google', label: 'Google', hint: 'Gemini' },
-      { value: 'ollama', label: 'Ollama', hint: 'Local models' },
-      { value: 'multiple', label: 'Multiple providers', hint: 'Configure later' },
-    ],
-  });
-
-  if (p.isCancel(provider)) {
-    p.cancel('Operation cancelled');
-    process.exit(0);
+  let provider = input.provider;
+  if (provider === undefined) {
+    if (input.yes) {
+      provider = 'openai';
+    } else {
+      const answer = await p.select({
+        message: 'Which LLM provider do you want to use?',
+        options: [
+          { value: 'openai', label: 'OpenAI', hint: 'GPT-4, GPT-3.5' },
+          { value: 'anthropic', label: 'Anthropic', hint: 'Claude' },
+          { value: 'google', label: 'Google', hint: 'Gemini' },
+          { value: 'ollama', label: 'Ollama', hint: 'Local models' },
+          { value: 'multiple', label: 'Multiple providers', hint: 'Configure later' },
+        ],
+      });
+      if (p.isCancel(answer)) cancelled();
+      provider = answer;
+    }
   }
 
-  const typescript = await p.confirm({
-    message: 'Use TypeScript?',
-    initialValue: true,
-  });
-
-  if (p.isCancel(typescript)) {
-    p.cancel('Operation cancelled');
-    process.exit(0);
+  let typescript = input.typescript;
+  if (typescript === undefined) {
+    if (input.yes) {
+      typescript = true;
+    } else {
+      const answer = await p.confirm({
+        message: 'Use TypeScript?',
+        initialValue: true,
+      });
+      if (p.isCancel(answer)) cancelled();
+      typescript = answer;
+    }
   }
 
   const config: ProjectConfig = {
-    name: projectName as string,
-    features: features as string[],
-    provider: provider as string,
-    typescript: typescript as boolean,
+    name: projectName,
+    features,
+    provider,
+    typescript,
   };
 
   const spinner = p.spinner();
