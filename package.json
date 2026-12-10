@@ -1,15 +1,19 @@
 {
   "name": "@astreus-ai/create-astreus-agent",
-  "version": "0.5.42",
+  "version": "0.5.43",
   "description": "Create a new Astreus AI agent project with interactive setup",
   "author": "Berke (pzzaworks)",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "create-astreus-agent": "./dist/index.js"
+    "create-astreus-agent": "dist/index.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "assets"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -42,7 +46,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/astreus-ai/create-astreus-agent"
+    "url": "git+https://github.com/astreus-ai/create-astreus-agent.git"
   },
   "publishConfig": {
     "access": "public"
