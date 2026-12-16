@@ -1,39 +1,38 @@
-![Astreus](assets/intro.webp)
+![Astreus AI](assets/intro.webp)
 
-CLI tool to scaffold new Astreus AI agent projects with best practices and sensible defaults.
+# create-astreus-agent
 
-[![npm version](https://badge.fury.io/js/@astreus-ai%2Fcreate-astreus-agent.svg)](https://badge.fury.io/js/@astreus-ai%2Fcreate-astreus-agent)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Scaffold a new [Astreus AI](https://github.com/astreus-ai/astreus) agent project in one command. It generates a small TypeScript or JavaScript project with a working chat loop, the provider of your choice and the framework features you pick.
 
-## Usage
+[![npm version](https://img.shields.io/npm/v/@astreus-ai/create-astreus-agent)](https://www.npmjs.com/package/@astreus-ai/create-astreus-agent)
+[![npm downloads](https://img.shields.io/npm/dm/@astreus-ai/create-astreus-agent)](https://www.npmjs.com/package/@astreus-ai/create-astreus-agent)
+[![Node.js version](https://img.shields.io/node/v/@astreus-ai/create-astreus-agent)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/github/license/astreus-ai/create-astreus-agent)](LICENSE)
+[![GitHub Discussions](https://img.shields.io/badge/discussions-GitHub-blue?logo=github)](https://github.com/astreus-ai/create-astreus-agent/discussions)
+
+## Requirements
+
+- Node.js 22 or newer.
+- An API key for OpenAI, Anthropic or Gemini, or a running [Ollama](https://ollama.com) server, to run the generated agent.
+
+## Quick start
 
 ```bash
-# Using npx (recommended)
 npx @astreus-ai/create-astreus-agent my-agent
+cd my-agent
+npm install
+cp .env.example .env   # then add your API key
+npm run dev
+```
 
-# Using npm
+The same scaffolder runs through the `create` commands of npm and pnpm:
+
+```bash
 npm create @astreus-ai/astreus-agent my-agent
-
-# Using pnpm
 pnpm create @astreus-ai/astreus-agent my-agent
 ```
 
-## What's Included
-
-The generated project includes:
-
-```
-my-agent/
-├── src/
-│   └── index.ts      # Agent setup and entry point (index.js with --js)
-├── package.json
-├── tsconfig.json     # TypeScript only
-├── .env.example
-├── .gitignore
-└── README.md
-```
+The generated agent starts an interactive chat in the terminal. Type a message to talk to it, or `exit` to quit.
 
 ## Options
 
@@ -43,56 +42,93 @@ Run it without flags to answer each question interactively. Any flag you pass sk
 # Anthropic agent with memory and knowledge, no questions asked
 npx @astreus-ai/create-astreus-agent my-agent --provider anthropic --memory --knowledge --yes
 
-# JavaScript project with sub-agents and MCP
-npx @astreus-ai/create-astreus-agent my-agent --js --subagents --mcp
+# JavaScript project with sub-agents and a custom plugin
+npx @astreus-ai/create-astreus-agent my-agent --js --subagents --plugins
 ```
 
 | Flag | Description |
 |------|-------------|
 | `--provider <name>` | `openai`, `anthropic`, `google`, `ollama` or `multiple` |
-| `--memory` | Persistent agent memory |
-| `--knowledge` | Knowledge base (RAG) |
-| `--graph` | Graph workflows |
-| `--subagents` | Sub-agents |
-| `--plugins` | A custom plugin |
-| `--mcp` | MCP integration |
+| `--memory` | Turn on persistent agent memory |
+| `--knowledge` | Turn on the knowledge base (RAG) and add a commented example for loading a document |
+| `--graph` | Add a commented graph workflow example |
+| `--subagents` | Add a commented sub-agent example |
+| `--plugins` | Add a commented custom plugin example |
+| `--mcp` | Listed in the generated README only; no MCP code is generated yet |
 | `--js` | Generate JavaScript instead of TypeScript |
 | `-y`, `--yes` | Use defaults for anything not given (name `my-astreus-agent`, OpenAI, TypeScript, no features) |
 | `-h`, `--help` | Show help |
 
-## Getting Started
+Project names may contain letters, numbers, dashes and underscores. The scaffolder stops if the target directory already exists.
 
-After creating your project:
+## What gets generated
 
-```bash
-cd my-agent
-npm install
-cp .env.example .env
-# Add your API keys to .env
-npm run dev
+```
+my-agent/
+├── src/
+│   └── index.ts      # Agent setup and chat loop (index.js with --js)
+├── package.json
+├── tsconfig.json     # TypeScript only
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
-## Related Packages
+The project depends on [`@astreus-ai/astreus`](https://www.npmjs.com/package/@astreus-ai/astreus) `^0.6.0` and `dotenv`, which loads `.env` at startup.
 
-- [@astreus-ai/astreus](https://github.com/astreus-ai/astreus) - Core AI agent framework
-- [@astreus-ai/astreus-cli](https://github.com/astreus-ai/astreus-cli) - Interactive terminal interface
+| Script | TypeScript | JavaScript |
+|--------|------------|------------|
+| `npm run dev` | Runs `src/index.ts` with `tsx` | Runs `src/index.js` |
+| `npm run build` | Compiles to `dist/` with `tsc` | Not generated |
+| `npm start` | Runs `dist/index.js` | Runs `src/index.js` |
+
+Each provider starts with this model and environment variable:
+
+| `--provider` | Model | `.env.example` |
+|--------------|-------|----------------|
+| `openai` (default) | `gpt-4o` | `OPENAI_API_KEY` |
+| `anthropic` | `claude-sonnet-5` | `ANTHROPIC_API_KEY` |
+| `google` | `gemini-2.0-flash` | `GEMINI_API_KEY` |
+| `ollama` | `llama3` | No key needed |
+| `multiple` | `gpt-4o` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` |
+
+The agent stores its data in a local SQLite file (`astreus.db`) by default; set `DB_URL` to use PostgreSQL instead. Ollama projects connect to `http://localhost:11434` unless `OLLAMA_BASE_URL` is set. With `--knowledge`, also add `KNOWLEDGE_DB_URL` pointing to a PostgreSQL database with the pgvector extension. The framework's [`.env.example`](https://github.com/astreus-ai/astreus/blob/main/.env.example) lists every supported variable.
+
+## Development
+
+```bash
+npm install
+npm run build          # build dist/ with tsup
+node dist/index.js my-agent --yes   # try the local build
+npm run dev            # rebuild on change
+npm run format:check   # Prettier check (npm run format fixes it)
+npm run lint           # ESLint
+```
+
+## Related projects
+
+| Project | Description |
+|---------|-------------|
+| [astreus](https://github.com/astreus-ai/astreus) | The framework, published as [`@astreus-ai/astreus`](https://www.npmjs.com/package/@astreus-ai/astreus) |
+| [astreus-cli](https://github.com/astreus-ai/astreus-cli) | Interactive terminal chat, published as [`@astreus-ai/astreus-cli`](https://www.npmjs.com/package/@astreus-ai/astreus-cli) |
+| [examples](https://github.com/astreus-ai/examples) | Runnable example projects |
+
+Documentation: [astreus.org/docs](https://astreus.org/docs)
+
+## Community
+
+- Questions and ideas: [GitHub Discussions](https://github.com/astreus-ai/create-astreus-agent/discussions)
+- Bug reports and feature requests: [GitHub Issues](https://github.com/astreus-ai/create-astreus-agent/issues)
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Fork the repository and create a branch from `main`.
+2. Make your change.
+3. Run `npm run format:check`, `npm run lint` and `npm run build`.
+4. Open a pull request that explains what changed and why.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contact
-
-Astreus Team - [https://astreus.org](https://astreus.org)
-
-Project Link: [https://github.com/astreus-ai/create-astreus-agent](https://github.com/astreus-ai/create-astreus-agent)
+[MIT](LICENSE)
