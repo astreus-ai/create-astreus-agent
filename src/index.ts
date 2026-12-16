@@ -260,7 +260,7 @@ async function createProject(config: ProjectConfig) {
     },
     dependencies: {
       // Pinned to the SDK line whose model registry matches the template model ids below
-      '@astreus-ai/astreus': '^0.6.0',
+      '@astreus-ai/astreus': '^0.6.3',
       dotenv: '^16.6.1',
     },
     devDependencies: config.typescript
@@ -346,23 +346,9 @@ KNOWLEDGE_DB_URL=postgresql://username:password@localhost:5432/knowledge_db`);
 }
 
 function generateMainFile(config: ProjectConfig): string {
-  // Build imports based on selected features
-  const sdkImports = ['Agent'];
-  if (config.features.includes('memory')) {
-    sdkImports.push('Memory');
-  }
-  if (config.features.includes('knowledge')) {
-    sdkImports.push('Knowledge');
-  }
-  if (config.features.includes('graph')) {
-    sdkImports.push('Graph');
-  }
-  // plugins feature uses agent.registerPlugin() - no additional import needed
-
-  const imports = [
-    `import { ${sdkImports.join(', ')} } from '@astreus-ai/astreus';`,
-    "import 'dotenv/config';",
-  ];
+  // Memory, knowledge, plugins and sub-agents are all driven through Agent. The graph sample is
+  // commented out, so it imports Graph itself instead of leaving an unused top-level import.
+  const imports = ["import { Agent } from '@astreus-ai/astreus';", "import 'dotenv/config';"];
 
   // Model mapping with updated model names
   const modelMap: Record<string, string> = {
@@ -402,9 +388,11 @@ function generateMainFile(config: ProjectConfig): string {
   if (config.features.includes('graph')) {
     additionalSetup += `
   // Create a graph workflow (optional)
+  // const { Graph } = await import('@astreus-ai/astreus');
   // const graph = new Graph({ name: 'my-workflow' }, agent);
-  // const researchNode = graph.addTaskNode({ prompt: 'Research the topic' });
-  // const writeNode = graph.addTaskNode({ prompt: 'Write about the research', dependsOn: [researchNode] });
+  // graph.addTaskNode({ name: 'research', prompt: 'Research the topic' });
+  // // dependsOn takes node names, not the IDs addTaskNode returns
+  // graph.addTaskNode({ name: 'write', prompt: 'Write about the research', dependsOn: ['research'] });
   // const result = await graph.run();
   // console.log(result.results);
 `;
@@ -413,7 +401,7 @@ function generateMainFile(config: ProjectConfig): string {
   if (config.features.includes('plugins')) {
     additionalSetup += `
   // Register custom plugins (optional)
-  // const myPlugin = {
+  // await agent.registerPlugin({
   //   name: 'my-plugin',
   //   version: '1.0.0',
   //   description: 'My custom plugin',
@@ -421,12 +409,11 @@ function generateMainFile(config: ProjectConfig): string {
   //     name: 'my_tool',
   //     description: 'My custom tool',
   //     parameters: {
-  //       query: { type: 'string', description: 'The query', required: true }
+  //       query: { name: 'query', type: 'string', description: 'The query', required: true }
   //     },
-  //     handler: async ({ query }) => ({ success: true, data: query })
+  //     handler: async (params) => ({ success: true, data: params.query })
   //   }]
-  // };
-  // await agent.registerPlugin(myPlugin);
+  // });
 `;
   }
 
@@ -518,7 +505,7 @@ ${featuresDoc}
 ## Learn More
 
 - [Astreus Documentation](https://astreus.org/docs)
-- [Examples](https://github.com/astreus-ai/astreus/tree/main/examples)
+- [Examples](https://github.com/astreus-ai/examples)
 `;
 }
 
