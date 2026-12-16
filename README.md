@@ -74,7 +74,7 @@ my-agent/
 └── README.md
 ```
 
-The project depends on [`@astreus-ai/astreus`](https://www.npmjs.com/package/@astreus-ai/astreus) `^0.6.0` and `dotenv`, which loads `.env` at startup.
+The project depends on [`@astreus-ai/astreus`](https://www.npmjs.com/package/@astreus-ai/astreus) `^0.6.3` and `dotenv`, which loads `.env` at startup.
 
 | Script | TypeScript | JavaScript |
 |--------|------------|------------|
@@ -89,10 +89,10 @@ Each provider starts with this model and environment variable:
 | `openai` (default) | `gpt-4o` | `OPENAI_API_KEY` |
 | `anthropic` | `claude-sonnet-5` | `ANTHROPIC_API_KEY` |
 | `google` | `gemini-2.0-flash` | `GEMINI_API_KEY` |
-| `ollama` | `llama3` | No key needed |
+| `ollama` | `llama3` | `OLLAMA_BASE_URL` (no key needed) |
 | `multiple` | `gpt-4o` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` |
 
-The agent stores its data in a local SQLite file (`astreus.db`) by default; set `DB_URL` to use PostgreSQL instead. Ollama projects connect to `http://localhost:11434` unless `OLLAMA_BASE_URL` is set. With `--knowledge`, also add `KNOWLEDGE_DB_URL` pointing to a PostgreSQL database with the pgvector extension. The framework's [`.env.example`](https://github.com/astreus-ai/astreus/blob/main/.env.example) lists every supported variable.
+The agent stores its data in a local SQLite file (`astreus.db`) by default; set `DB_URL` to use PostgreSQL instead. Ollama projects connect to `http://localhost:11434` unless `OLLAMA_BASE_URL` is set. With `--knowledge`, `.env.example` also includes `KNOWLEDGE_DB_URL`; point it at a PostgreSQL database with the pgvector extension. The framework's [`.env.example`](https://github.com/astreus-ai/astreus/blob/main/.env.example) lists every supported variable.
 
 ## Development
 
@@ -119,6 +119,10 @@ Documentation: [astreus.org/docs](https://astreus.org/docs)
 
 - Questions and ideas: [GitHub Discussions](https://github.com/astreus-ai/create-astreus-agent/discussions)
 - Bug reports and feature requests: [GitHub Issues](https://github.com/astreus-ai/create-astreus-agent/issues)
+
+## Security
+
+Please do not report security vulnerabilities in public issues. Report them privately through [GitHub private vulnerability reporting](https://github.com/astreus-ai/create-astreus-agent/security/advisories/new).
 
 ## Contributing
 
