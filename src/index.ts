@@ -299,7 +299,7 @@ async function createProject(config: ProjectConfig) {
   }
 
   // Create .env.example (user should copy to .env and add their keys)
-  const envContent = getEnvContent(config.provider);
+  const envContent = getEnvContent(config);
   await fs.writeFile(path.join(projectPath, '.env.example'), envContent);
 
   // Create .gitignore
@@ -322,19 +322,27 @@ dist/
   await fs.writeFile(path.join(projectPath, 'README.md'), readme);
 }
 
-function getEnvContent(provider: string): string {
+function getEnvContent(config: ProjectConfig): string {
   const envVars: Record<string, string> = {
     openai: 'OPENAI_API_KEY=your-api-key-here',
     anthropic: 'ANTHROPIC_API_KEY=your-api-key-here',
     google: 'GEMINI_API_KEY=your-api-key-here',
-    ollama: '# Ollama runs locally, no API key needed\nOLLAMA_HOST=http://localhost:11434',
+    ollama: '# Ollama runs locally, no API key needed\nOLLAMA_BASE_URL=http://localhost:11434',
     multiple: `# Add API keys for providers you want to use
 OPENAI_API_KEY=your-openai-key
 ANTHROPIC_API_KEY=your-anthropic-key
 GEMINI_API_KEY=your-gemini-key`,
   };
 
-  return envVars[provider] || envVars.openai;
+  const sections = [envVars[config.provider] || envVars.openai];
+
+  // The knowledge base needs its own PostgreSQL database; the framework refuses to start knowledge without it
+  if (config.features.includes('knowledge')) {
+    sections.push(`# Knowledge (RAG) vector store: PostgreSQL with the pgvector extension
+KNOWLEDGE_DB_URL=postgresql://username:password@localhost:5432/knowledge_db`);
+  }
+
+  return `${sections.join('\n\n')}\n`;
 }
 
 function generateMainFile(config: ProjectConfig): string {
