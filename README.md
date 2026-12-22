@@ -113,7 +113,7 @@ npm run lint           # ESLint
 | [astreus-cli](https://github.com/astreus-ai/astreus-cli) | Interactive terminal chat, published as [`@astreus-ai/astreus-cli`](https://www.npmjs.com/package/@astreus-ai/astreus-cli) |
 | [examples](https://github.com/astreus-ai/examples) | Runnable example projects |
 
-Documentation: [astreus.org/docs](https://astreus.org/docs)
+Documentation: [astreus.pzza.works/docs](https://astreus.pzza.works/docs)
 
 ## Community
 

@@ -482,7 +482,7 @@ function generateReadme(config: ProjectConfig): string {
 
   return `# ${config.name}
 
-An AI agent powered by [Astreus](https://astreus.org).
+An AI agent powered by [Astreus](https://astreus.pzza.works).
 
 ## Getting Started
 
@@ -504,7 +504,7 @@ An AI agent powered by [Astreus](https://astreus.org).
 ${featuresDoc}
 ## Learn More
 
-- [Astreus Documentation](https://astreus.org/docs)
+- [Astreus Documentation](https://astreus.pzza.works/docs)
 - [Examples](https://github.com/astreus-ai/examples)
 `;
 }
